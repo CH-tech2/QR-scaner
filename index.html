@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Info Scan v11.8</title>
+<title>Info Scan v11.9</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
@@ -131,7 +131,7 @@
 
 <!-- ===== HEADER: Title left, Logo right ===== -->
 <div class="header">
-  <div class="header-title">Info Scan v11.8</div>
+  <div class="header-title">Info Scan v11.9</div>
   <img class="header-logo" src="logo.png" alt="ROCKWOOL">
 </div>
 
@@ -275,8 +275,8 @@ function renderResults(data) {
         const parts = [];
         if (data['Længde']) parts.push('Længde: ' + data['Længde'] + (data['Længde'].match(/mm|m/) ? '' : ' mm'));
         if (data['Bredde']) parts.push('Bredde: ' + data['Bredde'] + (data['Bredde'].match(/mm|m/) ? '' : ' mm'));
-        if (data['Tykkelse']) parts.push('Tykkelse: ' + data['Tykkelse'] + (data['Tykkelse'].match(/mm|m/) ? '' : ' mm'));
-        if (data['Længde i meter']) parts.push('Længde i meter: ' + data['Længde i meter'] + ' m');
+        if (data['Tykkelse']) parts.push('Tykkelse: ' + data['Tykkelse'] + (data['Tykkelse'].match(/my/) ? '' : ' my'));
+        if (data['Længde i meter']) parts.push('Længde i meter: ' + data['Længde i meter'] + 'm');
         if (data['Areal i m²']) parts.push('Areal: ' + data['Areal i m²'] + ' m²');
         return parts.join('\n');
       }
