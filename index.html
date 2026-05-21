@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Info Scan v11.9</title>
+<title>Info Scan v12.1</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
@@ -131,7 +131,7 @@
 
 <!-- ===== HEADER: Title left, Logo right ===== -->
 <div class="header">
-  <div class="header-title">Info Scan v11.9</div>
+  <div class="header-title">Info Scan v12.1</div>
   <img class="header-logo" src="logo.png" alt="ROCKWOOL">
 </div>
 
@@ -178,6 +178,7 @@ const HIDDEN_FIELDS = ['Materiale'];
 const FULL_KEYS = Object.values(ABBREV_MAP);
 const ABBREV_KEYS_SORTED = Object.keys(ABBREV_MAP).sort((a, b) => b.length - a.length);
 
+/* ===== FIX 1: parseCompact — rettet "tried" → "trimmed" ===== */
 function parseCompact(raw) {
   const data = {};
   const parts = raw.split('|');
@@ -259,6 +260,7 @@ function renderResults(data) {
 
   const HEAVY_THRESHOLD = 25;
 
+  /* ===== FIX 2: Mål-build rettet — mm/m enhedslogik ===== */
   const displayConfig = [
     { key: 'Område', title: 'Område' },
     { key: 'Varenummer', title: 'Varenummer' },
@@ -273,11 +275,51 @@ function renderResults(data) {
       key: '_maal_', title: 'Mål', multi: true,
       build: () => {
         const parts = [];
-        if (data['Længde']) parts.push('Længde: ' + data['Længde'] + (data['Længde'].match(/mm|m/) ? '' : ' mm'));
-        if (data['Bredde']) parts.push('Bredde: ' + data['Bredde'] + (data['Bredde'].match(/mm|m/) ? '' : ' mm'));
-        if (data['Tykkelse']) parts.push('Tykkelse: ' + data['Tykkelse'] + (data['Tykkelse'].match(/my/) ? '' : ' my'));
-        if (data['Længde i meter']) parts.push('Længde i meter: ' + data['Længde i meter'] + 'm');
-        if (data['Areal i m²']) parts.push('Areal: ' + data['Areal i m²'] + ' m²');
+        /* Længde: tilføj " mm" kun hvis værdien ikke allerede har en enhed */
+        if (data['Længde']) {
+          const lVal = data['Længde'].trim();
+          if (/mm|cm|m\b/i.test(lVal)) {
+            parts.push('Længde: ' + lVal);
+          } else {
+            parts.push('Længde: ' + lVal + ' mm');
+          }
+        }
+        /* Bredde: tilføj " mm" kun hvis værdien ikke allerede har en enhed */
+        if (data['Bredde']) {
+          const bVal = data['Bredde'].trim();
+          if (/mm|cm|m\b/i.test(bVal)) {
+            parts.push('Bredde: ' + bVal);
+          } else {
+            parts.push('Bredde: ' + bVal + ' mm');
+          }
+        }
+        /* Tykkelse: tilføj " my" kun hvis værdien ikke allerede har en enhed */
+        if (data['Tykkelse']) {
+          const tVal = data['Tykkelse'].trim();
+          if (/my|mm|µ/i.test(tVal)) {
+            parts.push('Tykkelse: ' + tVal);
+          } else {
+            parts.push('Tykkelse: ' + tVal + ' my');
+          }
+        }
+        /* Længde i meter: tilføj " m" (lille m, med mellemrum) */
+        if (data['Længde i meter']) {
+          const mVal = data['Længde i meter'].trim();
+          if (/m\b/i.test(mVal)) {
+            parts.push('Længde i meter: ' + mVal);
+          } else {
+            parts.push('Længde i meter: ' + mVal + ' m');
+          }
+        }
+        /* Areal */
+        if (data['Areal i m²']) {
+          const aVal = data['Areal i m²'].trim();
+          if (/m²|m2/i.test(aVal)) {
+            parts.push('Areal: ' + aVal);
+          } else {
+            parts.push('Areal: ' + aVal + ' m²');
+          }
+        }
         return parts.join('\n');
       }
     },
@@ -381,7 +423,6 @@ function resetCameraContainer() {
   wrapper.insertBefore(newContainer, wrapper.firstChild);
 }
 
-/* ===== v11.6 ÆNDRING: startScan med iPhone fokus-fix ===== */
 function startScan() {
   resetCameraContainer();
   const camLabel = document.getElementById('cam-off-label');
@@ -406,7 +447,6 @@ function startScan() {
     (decodedText) => { stopScan(); processQR(decodedText); },
     (errorMessage) => {}
   ).then(() => {
-    /* ——— v11.6: Tving kontinuerlig autofokus + nær-fokus på iPhone ——— */
     applyAdvancedFocus();
   }).catch(err => {
     console.error('Camera error:', err);
@@ -417,7 +457,6 @@ function startScan() {
   });
 }
 
-/* ===== v11.6: Avanceret fokus-kontrol ===== */
 function applyAdvancedFocus() {
   try {
     const videoEl = document.querySelector('#camera-container video');
@@ -429,29 +468,24 @@ function applyAdvancedFocus() {
     const caps = track.getCapabilities ? track.getCapabilities() : {};
     const constraints = {};
 
-    /* Kontinuerlig autofokus — vigtigst for iPhone nærhold */
     if (caps.focusMode && Array.isArray(caps.focusMode) &&
         caps.focusMode.includes('continuous')) {
       constraints.focusMode = 'continuous';
     }
 
-    /* Sæt fokus-afstand til minimum (= tættest muligt) */
     if (caps.focusDistance && typeof caps.focusDistance.min === 'number') {
       constraints.focusDistance = caps.focusDistance.min;
     }
 
-    /* Zoom ud en smule hvis muligt — giver bedre skarphed på nærhold */
     if (caps.zoom && typeof caps.zoom.min === 'number') {
       constraints.zoom = caps.zoom.min;
     }
 
     if (Object.keys(constraints).length > 0) {
       track.applyConstraints({ advanced: [constraints] });
-      console.log('[v11.6] Fokus applied:', constraints);
+      console.log('[v12.1] Fokus applied:', constraints);
     }
 
-    /* Polling: Tving re-fokus hvert 3. sekund (iPhone ignorerer
-       ofte første constraint — dette tvinger den til at prøve igen) */
     const focusInterval = setInterval(() => {
       if (!scanning) { clearInterval(focusInterval); return; }
       try {
@@ -467,7 +501,7 @@ function applyAdvancedFocus() {
     }, 3000);
 
   } catch(e) {
-    console.log('[v11.6] Fokus ikke understøttet:', e);
+    console.log('[v12.1] Fokus ikke understøttet:', e);
   }
 }
 
@@ -531,3 +565,4 @@ function showToast() {
 </script>
 </body>
 </html>
+
